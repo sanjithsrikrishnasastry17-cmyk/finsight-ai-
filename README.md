@@ -2,7 +2,9 @@
 
 AI for Finance, CIA-2 project (Option 1).
 
-**Live app:** https://claude.ai/artifact/7F6ZNJexVnWn7ZeuVKJZ9u
+**Live app:** https://finsight-ai-7jqm.onrender.com (hosted on Render)
+
+**Source code:** https://github.com/sanjithsrikrishnasastry17-cmyk/finsight-ai-
 
 FinSight AI reads a bank statement, categorises every transaction with machine learning, flags unusual or duplicate charges, forecasts next month's spending and recommends ranked ways to save. It also answers plain-English questions about your money.
 
