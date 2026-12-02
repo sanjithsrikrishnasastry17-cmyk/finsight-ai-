@@ -1,0 +1,451 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>FinSight AI</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a planning office's monthly money review — calm, exact, verdict first.
+   IDEA: a ruled bank-statement ledger that a model annotates in the margin.
+   PICTURE: income-vs-spend bars by month and the annotated ledger itself.
+   COLOUR and TYPE: stone ground, black ink, brick accent for flags; Schibsted Grotesk.
+   LAYOUT: finding as title, KPI row, chart + breakdown, tabs for ledger / insights / model. */
+:root{color-scheme:light dark;--bg:light-dark(#e7e4df,#171513);--panel:light-dark(#fff,#211e1b);--ink:light-dark(#141210,#eeeae4);--mute:light-dark(#5e5852,#a8a097);--line:light-dark(#d6d1ca,#38332e);--brick:light-dark(#c8371e,#ef6a4f);--good:light-dark(#1d6b45,#5cc28d);--soft:light-dark(#f4f2ee,#2a2622)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Schibsted Grotesk",system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(20px,3vw,40px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+header.band{padding-bottom:0}
+.brand{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;color:var(--mute);font-size:14px}
+.brand b{color:var(--ink);font-size:17px}
+h1{font-size:clamp(28px,4vw,44px);line-height:1.08;margin:10px 0 6px;text-wrap:balance;font-weight:700;max-width:30ch}
+h2{font-size:22px;margin:0 0 4px;line-height:1.2}
+h3{font-size:17px;margin:0 0 6px}
+.sub{color:var(--mute);margin:0 0 14px;max-width:70ch}
+nav{display:flex;gap:4px;overflow-x:auto;border-bottom:2px solid var(--ink);margin-top:18px}
+nav button{flex:none;font:inherit;font-weight:500;background:none;border:0;color:var(--mute);padding:12px 16px;min-height:44px;cursor:pointer;border-bottom:4px solid transparent;margin-bottom:-2px}
+nav button[aria-selected=true]{color:var(--ink);border-color:var(--brick)}
+button,select,input{font:inherit;font-size:16px}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--brick);outline-offset:2px}
+.btn{background:var(--ink);color:var(--bg);border:0;border-radius:6px;padding:10px 16px;min-height:44px;cursor:pointer;font-weight:500}
+.btn.ghost{background:none;color:var(--ink);border:1.5px solid var(--ink)}
+input[type=text],input[type=number],input[type=date],select{background:var(--panel);color:var(--ink);border:1.5px solid var(--line);border-radius:6px;padding:9px 10px;min-height:44px;width:100%}
+section[hidden]{display:none}
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-top:1px solid var(--line);border-bottom:1px solid var(--line);margin:14px 0 22px}
+.kpi{padding:14px 16px 14px 0}
+.kpi+.kpi{border-left:1px solid var(--line);padding-left:16px}
+.kpi small{display:block;color:var(--mute);font-size:14px}
+.kpi strong{display:block;font-size:clamp(22px,3vw,32px);line-height:1.15;white-space:nowrap}
+.kpi span{font-size:14px;color:var(--mute)}
+.up{color:var(--brick)}.dn{color:var(--good)}
+.grid2{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:24px}
+.panel{background:var(--panel);border-radius:10px;padding:clamp(14px,2vw,22px)}
+.fig{position:relative;min-height:380px}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.legend{display:flex;gap:16px;font-size:14px;color:var(--mute);flex-wrap:wrap}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:2px;margin-right:6px;vertical-align:-1px}
+.row{display:grid;grid-template-columns:9.5em minmax(0,1fr) 6.5em;gap:10px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line);font-size:15px}
+.row .bar{height:12px;background:var(--soft);border-radius:2px;position:relative}
+.row .bar b{position:absolute;inset:0 auto 0 0;background:var(--ink);border-radius:2px}
+.row .bar i{position:absolute;top:-4px;bottom:-4px;width:2px;background:var(--brick)}
+.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th{text-align:left;font-weight:500;color:var(--mute);border-bottom:2px solid var(--ink);padding:8px 8px 8px 0;font-size:14px}
+td{border-bottom:1px solid var(--line);padding:8px 8px 8px 0;vertical-align:middle}
+td.num,th.num{text-align:right}
+td select{min-height:38px;padding:5px 6px;font-size:14px;width:auto;max-width:12em}
+.tag{display:inline-block;font-size:12.5px;padding:1px 7px;border-radius:20px;border:1px solid var(--line);color:var(--mute);white-space:nowrap}
+.tag.flag{border-color:var(--brick);color:var(--brick)}
+.tag.you{border-color:var(--good);color:var(--good)}
+.conf{display:inline-block;width:46px;height:6px;background:var(--soft);border-radius:3px;vertical-align:middle;margin-right:6px;position:relative;overflow:hidden}
+.conf b{position:absolute;inset:0 auto 0 0;background:var(--ink)}
+.conf.low b{background:var(--brick)}
+.form{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr) minmax(0,1fr) auto;gap:10px;align-items:end}
+.form label{font-size:14px;color:var(--mute)}
+.pred{margin-top:10px;font-size:15px;min-height:1.6em}
+.filters{display:flex;gap:10px;flex-wrap:wrap;margin:16px 0 8px}
+.filters>*{flex:1 1 160px}
+.recs{list-style:none;margin:0;padding:0;counter-reset:r}
+.recs li{border-bottom:1px solid var(--line);padding:14px 0;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 16px}
+.recs li p{margin:2px 0 0;color:var(--mute);font-size:15px;grid-column:1}
+.recs .save{grid-row:1/3;grid-column:2;text-align:right;font-weight:700;white-space:nowrap}
+.recs .save small{display:block;font-weight:400;color:var(--mute);font-size:13px}
+.ask{display:flex;gap:10px}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+.chips button{background:var(--soft);border:1px solid var(--line);color:var(--ink);border-radius:20px;padding:6px 12px;min-height:36px;cursor:pointer;font-size:14px}
+.answer{margin-top:12px;padding:14px 16px;border-left:4px solid var(--brick);background:var(--soft);border-radius:0 8px 8px 0;min-height:3em}
+.score{font-size:64px;font-weight:700;line-height:1}
+.mt{margin-top:24px}
+.muted{color:var(--mute);font-size:14px}
+code{background:var(--soft);padding:1px 5px;border-radius:4px;font-size:14px;overflow-wrap:anywhere}
+pre{overflow-x:auto;background:var(--soft);padding:12px;border-radius:8px;font-size:13px}
+.scroll{overflow-x:auto}
+footer{color:var(--mute);font-size:14px}
+@media(max-width:860px){.grid2{grid-template-columns:minmax(0,1fr)}.form{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.form .d{grid-column:1/-1}}
+@media(max-width:600px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.kpi:nth-child(3){border-left:0;padding-left:0}.kpi{border-top:1px solid var(--line)}
+.row{grid-template-columns:7.5em minmax(0,1fr) 5.5em;font-size:14px}.ask{flex-direction:column}
+table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;color:var(--mute)}.stack td:empty{display:none}.score{font-size:48px}}
+@media(prefers-reduced-motion:no-preference){.row .bar b{transition:width .5s ease}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header class="band"><div class="wrap">
+  <div class="brand"><b>FinSight AI</b><span>Personal finance manager with machine learning</span></div>
+  <h1 id="headline">Reading your statement…</h1>
+  <p class="sub" id="dek">The models categorise every transaction, flag unusual ones, forecast next month and suggest where to save.</p>
+  <nav role="tablist">
+    <button role="tab" data-t="overview">Overview</button>
+    <button role="tab" data-t="transactions">Transactions</button>
+    <button role="tab" data-t="insights">AI insights</button>
+    <button role="tab" data-t="assistant">Ask FinSight</button>
+    <button role="tab" data-t="model">How the AI works</button>
+  </nav>
+</div></header>
+
+<main class="band"><div class="wrap">
+<section id="overview">
+  <div class="kpis" id="kpis"></div>
+  <div class="grid2">
+    <div class="panel">
+      <h2>Income and spending by month</h2>
+      <div class="legend"><span><i style="background:var(--ink)"></i>Income</span><span><i style="background:var(--brick)"></i>Spending (excl. investments)</span><span><i style="background:var(--good)"></i>Invested</span></div>
+      <div class="fig"><svg id="chart" role="img" aria-label="Monthly income and spending"></svg></div>
+    </div>
+    <div class="panel">
+      <h2 id="catTitle">Where the money went</h2>
+      <p class="muted">Bars show the latest month; the red tick is your monthly average.</p>
+      <div id="cats"></div>
+    </div>
+  </div>
+</section>
+
+<section id="transactions" hidden>
+  <div class="panel">
+    <h2>Add a transaction</h2>
+    <p class="muted">Start typing a description — the classifier predicts the category live.</p>
+    <form class="form" id="addForm">
+      <div class="d"><label for="fDesc">Description</label><input type="text" id="fDesc" placeholder="e.g. UPI/ZOMATO ORDER/88213" required></div>
+      <div><label for="fAmt">Amount (₹, negative = spend)</label><input type="number" id="fAmt" value="-450" step="1" required></div>
+      <div><label for="fDate">Date</label><input type="date" id="fDate" required></div>
+      <button class="btn" type="submit">Add</button>
+    </form>
+    <div class="pred" id="livePred"></div>
+  </div>
+  <div class="filters">
+    <input type="text" id="q" placeholder="Search descriptions">
+    <select id="fm" aria-label="Month"></select>
+    <select id="fc" aria-label="Category"></select>
+    <select id="ff" aria-label="Show"><option value="">All transactions</option><option value="flag">Flagged by AI</option><option value="low">Low confidence (needs review)</option><option value="you">Corrected by you</option></select>
+  </div>
+  <p class="muted" id="txCount"></p>
+  <div class="scroll"><table class="stack" id="txTable"><thead><tr><th>Date</th><th>Description</th><th class="num">Amount</th><th>Category (AI)</th><th>Confidence</th><th>Flags</th></tr></thead><tbody></tbody></table></div>
+  <p><button class="btn ghost" id="more" type="button">Show 50 more</button></p>
+  <div class="panel mt">
+    <h3>Use your own bank statement</h3>
+    <p class="muted">Choose a CSV with columns <code>date,description,amount</code> (date as YYYY-MM-DD; spending as negative numbers). Everything stays in your browser.</p>
+    <div class="filters"><input type="file" id="csv" accept=".csv,text/csv"><button class="btn ghost" id="reset" type="button">Reset to sample data</button><button class="btn ghost" id="copyCsv" type="button">Copy current data as CSV</button></div>
+    <p class="muted" id="csvMsg"></p>
+  </div>
+</section>
+
+<section id="insights" hidden>
+  <div class="grid2">
+    <div class="panel">
+      <h2>Recommendations</h2>
+      <p class="muted">Ranked by how much each would save per month, based on your patterns and the forecast.</p>
+      <ol class="recs" id="recs"></ol>
+    </div>
+    <div>
+      <div class="panel"><h2>Financial health score</h2><div style="display:flex;gap:18px;align-items:center;flex-wrap:wrap"><div class="score" id="score"></div><div id="scoreParts" class="muted" style="flex:1 1 200px"></div></div></div>
+      <div class="panel mt"><h2>Recurring payments detected</h2><div id="subs"></div></div>
+    </div>
+  </div>
+  <div class="panel mt"><h2 id="fcTitle">Next-month forecast</h2><p class="muted">Ensemble of a linear trend regression and a 3-month moving average per category. Monthly figures here exclude one-off transactions the anomaly model flagged, so a single big purchase does not distort the trend.</p><div class="scroll"><table class="stack" id="fcTable"></table></div></div>
+  <div class="panel mt"><h2>Unusual transactions</h2><p class="muted">Robust z-score (median and MAD) against the same merchant, or the category when the merchant is rare, plus duplicate-charge detection.</p><div class="scroll"><table class="stack" id="anTable"></table></div></div>
+</section>
+
+<section id="assistant" hidden>
+  <div class="panel">
+    <h2>Ask about your money</h2>
+    <p class="muted">A natural-language query engine reads your question, finds the intent, category and month, and answers from your data.</p>
+    <form class="ask" id="askForm"><input type="text" id="askIn" placeholder="How much did I spend on food in October?"><button class="btn" type="submit">Ask</button></form>
+    <div class="chips" id="chips"></div>
+    <div class="answer" id="answer" aria-live="polite">Your answer will appear here.</div>
+  </div>
+</section>
+
+<section id="model" hidden>
+  <div class="kpis" id="mk"></div>
+  <div class="grid2">
+    <div class="panel">
+      <h2>1 · Transaction categorisation</h2>
+      <p>A <b>Multinomial Naive Bayes</b> text classifier reads each statement line. Text is cleaned (bank noise such as UPI, POS, reference numbers removed) and turned into word features plus character trigrams, so it still recognises merchants written oddly, like <code>UPI-ZOMATO-882@ybl</code>. Scores are temperature-scaled so the confidence is honest; lines below 60% are marked for review.</p>
+      <p><b>Learns from you:</b> when you correct a category, that line joins the training set and the model retrains instantly (active learning).</p>
+      <h3 class="mt">Most telling words per category</h3>
+      <div id="topw"></div>
+    </div>
+    <div class="panel">
+      <h2>2 · Anomaly detection</h2>
+      <p>Each spend is compared with what is normal for that merchant using a <b>robust z-score</b> = 0.6745 × (amount − median) ÷ MAD. Scores above 3.5 are flagged. Median and MAD are not distorted by the outlier itself, unlike mean and standard deviation. Same amount, same merchant within a day is flagged as a possible duplicate charge.</p>
+      <h2 class="mt">3 · Forecasting</h2>
+      <p>For every category, a least-squares <b>linear regression</b> over monthly totals gives the trend; it is averaged with a 3-month moving average so one odd month does not swing the forecast.</p>
+      <h2 class="mt">4 · Pattern mining and recommendations</h2>
+      <p>Recurring payments are found by grouping merchants that appear in 3+ months with near-identical amounts. A rule engine then checks the 50/30/20 budget rule, rising categories, delivery frequency, overlapping subscriptions and emergency-fund cover, and ranks advice by rupee impact.</p>
+      <h2 class="mt">5 · Natural-language queries</h2>
+      <p>Intent detection with keyword and synonym matching pulls out what you want (spend, income, savings, forecast, biggest, subscriptions, anomalies), the category and the month.</p>
+    </div>
+  </div>
+</section>
+</div></main>
+<footer class="band"><div class="wrap">Sample data: a fictional six-month statement (Jun–Nov 2026) for a salaried professional in Bengaluru. All models run in your browser; no data leaves the page. Built for AI for Finance CIA-2.</div></footer>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const inr=new Intl.NumberFormat('en-IN',{style:'currency',currency:'INR',maximumFractionDigits:0});
+const R=v=>inr.format(Math.round(v));
+const MN=['January','February','March','April','May','June','July','August','September','October','November','December'];
+const mName=k=>MN[+k.slice(5,7)-1]+' '+k.slice(0,4);
+const mShort=k=>MN[+k.slice(5,7)-1].slice(0,3);
+const CATS=['Food & Dining','Groceries','Transport','Shopping','Bills & Utilities','Rent','Entertainment','Health & Fitness','Education','Investments'];
+const NEED=new Set(['Groceries','Transport','Bills & Utilities','Rent','Health & Fitness','Education']);
+const WANT=new Set(['Food & Dining','Shopping','Entertainment']);
+
+// ---------- Labelled training corpus ----------
+const CORPUS={
+'Food & Dining':'swiggy order food|zomato online order|dominos pizza|pizza hut|mcdonalds|kfc restaurant|starbucks coffee|cafe coffee day|haldirams restaurant|burger king|barbeque nation|chai point|restaurant bill|food court|bakery and cafe|biryani house|eatsure order|subway sandwich|empire restaurant|third wave coffee',
+'Groceries':'bigbasket order|blinkit order|zepto grocery|dmart store|reliance fresh|more supermarket|swiggy instamart|nature basket|jiomart grocery|kirana store|vegetable vendor|milk dairy booth|spencer retail|grocery mart|fresh fruits market',
+'Transport':'uber trip|ola cabs ride|rapido bike taxi|metro card recharge|namma metro|hp petrol pump|indian oil fuel|bharat petroleum fuel|shell fuel station|fastag recharge|irctc rail ticket|redbus bus ticket|parking fee|auto rickshaw|indigo airlines|air india flight',
+'Shopping':'amazon pay purchase|amazon in order|flipkart order|myntra fashion|ajio clothing|decathlon sports|nykaa beauty|croma electronics|reliance digital|lifestyle store|ikea furniture|meesho order|tata cliq|westside apparel|shoppers stop|lenskart eyewear|zara clothing',
+'Bills & Utilities':'airtel postpaid bill|jio prepaid recharge|vi mobile recharge|bescom electricity bill|tata power electricity|act fibernet broadband|indane gas cylinder|water bill bwssb|piped gas bill|tata play dth recharge|bsnl broadband|society maintenance|mobile bill',
+'Rent':'rent transfer landlord|house rent|monthly rent nobroker|pg rent hostel|nestaway rent|apartment rent',
+'Entertainment':'netflix subscription|spotify premium|bookmyshow tickets|pvr cinemas|inox movies|disney hotstar|amazon prime video|youtube premium|steam games|playstation store|sonyliv subscription|concert tickets|bowling arcade|zee5 subscription',
+'Health & Fitness':'apollo pharmacy|medplus pharmacy|1mg medicines|pharmeasy order|practo consultation|cult fit membership|gold gym membership|hospital opd|diagnostic lab test|dental clinic|netmeds order|star health insurance premium',
+'Education':'udemy course|coursera subscription|book depot|college fee|exam registration fee|stationery shop|unacademy plus|byjus|linkedin learning|sapna book house|library membership',
+'Investments':'zerodha sip|groww mutual fund|kuvera sip|ppf deposit|nps contribution|upstox stocks|sbi mutual fund sip|recurring deposit|fixed deposit booking|lic premium|gold etf purchase|smallcase investment'};
+const BASE=[];for(const c in CORPUS)for(const t of CORPUS[c].split('|'))BASE.push([t,c]);
+
+// ---------- Text features ----------
+const STOP=new Set('upi pos ref txn imps neft rtgs ach ybl okaxis oksbi okhdfcbank paytm payment to the and in of for by via debit credit dr cr ltd pvt india www com bank blr'.split(' '));
+const words=t=>String(t).toLowerCase().replace(/[^a-z]+/g,' ').split(' ').filter(w=>w.length>1&&!STOP.has(w));
+function feats(t){const out=[];for(const w of words(t)){out.push(w);const p='^'+w+'$';for(let i=0;i+3<=p.length;i++)out.push('#'+p.substr(i,3))}return out}
+
+// ---------- Multinomial Naive Bayes ----------
+function train(rows){const m={cnt:{},tot:{},doc:{},vocab:new Set(),n:0};
+  for(const c of CATS){m.cnt[c]=new Map();m.tot[c]=0;m.doc[c]=0}
+  for(const [t,c] of rows){if(!(c in m.doc))continue;m.doc[c]++;m.n++;for(const f of feats(t)){m.cnt[c].set(f,(m.cnt[c].get(f)||0)+1);m.tot[c]++;m.vocab.add(f)}}
+  return m}
+function predict(m,t){const fs=feats(t).filter(f=>m.vocab.has(f)),V=m.vocab.size,a=.5;
+  const T=Math.max(1,fs.length/5);
+  const sc=CATS.map(c=>{let s=Math.log((m.doc[c]+1)/(m.n+CATS.length));for(const f of fs)s+=Math.log(((m.cnt[c].get(f)||0)+a)/(m.tot[c]+a*V));return s/T});
+  const mx=Math.max(...sc),e=sc.map(s=>Math.exp(s-mx)),z=e.reduce((x,y)=>x+y,0);
+  let bi=0;e.forEach((v,i)=>{if(v>e[bi])bi=i});
+  return{cat:CATS[bi],p:fs.length?e[bi]/z:0,known:fs.length}}
+
+// ---------- Seeded sample data ----------
+let seed=7;const rnd=()=>{seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+const ri=(a,b)=>Math.round(a+rnd()*(b-a)),pick=a=>a[Math.floor(rnd()*a.length)];
+function sample(){seed=7;const out=[];
+  const add=(m,d,desc,amt,truth)=>out.push({date:`${m}-${String(d).padStart(2,'0')}`,desc,amt,truth});
+  const ref=()=>String(ri(100000,999999));
+  const fmt=n=>{const r=rnd();return r<.4?`UPI/${n}/${ref()}`:r<.7?`POS ${n} BLR`:`UPI-${n.split(' ')[0]}-${ref()}@ybl`};
+  const MER={'Food & Dining':['SWIGGY ORDER','ZOMATO ORDER','DOMINOS PIZZA','STARBUCKS COFFEE','TRUFFLES CAFE','MEGHANA BIRYANI'],'Groceries':['BIGBASKET','BLINKIT','DMART','ZEPTO GROCERY','NAMDHARIS FRESH'],'Transport':['UBER TRIP','OLA CABS','RAPIDO BIKE'],'Shopping':['AMAZON PAY','FLIPKART','MYNTRA','DECATHLON','ZARA STORE'],'Entertainment':['BOOKMYSHOW','PVR CINEMAS','STEAM GAMES'],'Health & Fitness':['APOLLO PHARMACY','MEDPLUS PHARMACY','PRACTO CONSULT']};
+  const many=(m,c,k,lo,hi)=>{for(let j=0;j<k;j++)add(m,ri(1,28),fmt(pick(MER[c])),-ri(lo,hi),c)};
+  ['2026-06','2026-07','2026-08','2026-09','2026-10','2026-11'].forEach((m,i)=>{
+    add(m,1,'NEFT SALARY ACME TECHNOLOGIES PVT LTD',85000,'Income');
+    if([1,3,4].includes(i))add(m,ri(12,20),'IMPS FREELANCE CLIENT DESIGNHUB',ri(12,18)*1000,'Income');
+    if(i===2||i===5)add(m,28,'SAVINGS ACCOUNT INTEREST CREDIT',ri(850,980),'Income');
+    add(m,3,'RENT TRANSFER LANDLORD NOBROKER',-22000,'Rent');
+    add(m,5,'ACH ZERODHA SIP',-8000,'Investments');
+    if(i>=3)add(m,6,'GROWW MUTUAL FUND SIP',-3000,'Investments');
+    add(m,10,'AIRTEL POSTPAID BILL',-799,'Bills & Utilities');
+    add(m,14,'BESCOM ELECTRICITY BILL',-ri(1100,1900),'Bills & Utilities');
+    add(m,12,'ACT FIBERNET BROADBAND',-1179,'Bills & Utilities');
+    if(i%2===0)add(m,18,'INDANE GAS CYLINDER',-905,'Bills & Utilities');
+    add(m,8,'NETFLIX SUBSCRIPTION',-649,'Entertainment');
+    add(m,9,'SPOTIFY PREMIUM',-119,'Entertainment');
+    add(m,15,'DISNEY HOTSTAR',-299,'Entertainment');
+    add(m,2,'CULT FIT MEMBERSHIP',-1499,'Health & Fitness');
+    many(m,'Food & Dining',9+i*3,220,650);
+    many(m,'Groceries',5,900,2600);
+    many(m,'Transport',8,140,420);
+    for(let j=0;j<2;j++)add(m,ri(1,28),'HP PETROL PUMP',-ri(1500,2200),'Transport');
+    add(m,4,'METRO CARD RECHARGE',-500,'Transport');
+    many(m,'Shopping',2+i%2,600,3200);
+    many(m,'Entertainment',1,350,900);
+    many(m,'Health & Fitness',1,180,750);
+    if(i===1)add(m,11,'UDEMY COURSE',-499,'Education');
+    if(i===4)add(m,7,'COURSERA SUBSCRIPTION',-3299,'Education');
+  });
+  add('2026-10',22,'POS CROMA ELECTRONICS BLR',-54990,'Shopping');
+  add('2026-09',17,'UBER TRIP AIRPORT',-2850,'Transport');
+  add('2026-11',21,'UPI/SWIGGY ORDER/558213',-1840,'Food & Dining');
+  add('2026-11',21,'UPI/SWIGGY ORDER/558214',-1840,'Food & Dining');
+  out.sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:0);out.forEach((t,i)=>{t.id=i+1;t.src='ai'});return out}
+
+// ---------- State ----------
+let TX,LABELS=[],MODEL,A;
+function save(){try{localStorage.setItem('finsight-v1',JSON.stringify({TX,LABELS}))}catch(e){}}
+function load(){try{const s=JSON.parse(localStorage.getItem('finsight-v1'));if(s&&Array.isArray(s.TX)&&s.TX.length){TX=s.TX;LABELS=s.LABELS||[];return}}catch(e){}TX=sample();LABELS=[]}
+function classify(){MODEL=train(BASE.concat(LABELS));
+  for(const t of TX){if(t.amt>0){t.cat='Income';t.p=1;t.src='rule';continue}if(t.src==='you')continue;const r=predict(MODEL,t.desc);t.cat=r.cat;t.p=r.p;t.src='ai'}}
+
+// ---------- Analytics ----------
+const median=a=>{const s=[...a].sort((x,y)=>x-y),n=s.length;return n?(n%2?s[(n-1)/2]:(s[n/2-1]+s[n/2])/2):0};
+const mkey=t=>words(t).join(' ');
+function linreg(y){const n=y.length,xm=(n-1)/2,ym=y.reduce((a,b)=>a+b,0)/n;let num=0,den=0;y.forEach((v,i)=>{num+=(i-xm)*(v-ym);den+=(i-xm)**2});const b=den?num/den:0;return{b,a:ym-b*xm,ym}}
+function analyze(){
+  const months=[...new Set(TX.map(t=>t.date.slice(0,7)))].sort();
+  const by={};months.forEach(m=>by[m]={inc:0,exp:0,inv:0,cat:Object.fromEntries(CATS.map(c=>[c,0]))});
+  for(const t of TX){const b=by[t.date.slice(0,7)];if(t.amt>0)b.inc+=t.amt;else{const v=-t.amt;b.cat[t.cat]+=v;if(t.cat==='Investments')b.inv+=v;else b.exp+=v}}
+  // anomalies
+  const spend=TX.filter(t=>t.amt<0),gM={},gC={};
+  for(const t of spend){(gM[mkey(t.desc)]??=[]).push(-t.amt);(gC[t.cat]??=[]).push(-t.amt)}
+  const rz=(arr,v)=>{if(arr.length<5)return 0;const md=median(arr),mad=median(arr.map(x=>Math.abs(x-md)));return mad?0.6745*(v-md)/mad:0};
+  for(const t of TX){t.flags=[];t.z=0}
+  for(const t of spend){const k=mkey(t.desc),g=gM[k].length>=8?gM[k]:gC[t.cat];const z=rz(g,-t.amt);if(z>3.5&&-t.amt>=2*median(g)){t.z=z;t.flags.push('Unusual amount')}}
+  for(let i=0;i<TX.length;i++)for(let j=i+1;j<TX.length;j++){const a=TX[i],b=TX[j];if(a.amt<0&&a.amt===b.amt&&mkey(a.desc)===mkey(b.desc)&&Math.abs(new Date(a.date)-new Date(b.date))<=864e5){if(!b.flags.includes('Possible duplicate'))b.flags.push('Possible duplicate')}}
+  // recurring
+  const rec={};for(const t of spend){const k=mkey(t.desc);(rec[k]??={k,desc:t.desc,cat:t.cat,ms:new Set(),amts:[]});rec[k].ms.add(t.date.slice(0,7));rec[k].amts.push(-t.amt)}
+  const subs=Object.values(rec).filter(r=>{if(r.ms.size<3||r.amts.length>r.ms.size+1)return false;const mn=Math.min(...r.amts),mx=Math.max(...r.amts),av=r.amts.reduce((a,b)=>a+b,0)/r.amts.length;return(mx-mn)/av<.05}).map(r=>({...r,amt:r.amts.reduce((a,b)=>a+b,0)/r.amts.length})).sort((a,b)=>b.amt-a.amt);
+  // forecast
+  const clean={};months.forEach(m=>clean[m]=Object.fromEntries(CATS.map(c=>[c,0])));for(const t of spend)if(!t.flags.includes('Unusual amount'))clean[t.date.slice(0,7)][t.cat]-=t.amt;
+  const fc=CATS.map(c=>{const y=months.map(m=>clean[m][c]);const{a,b,ym}=linreg(y);const lr=a+b*y.length;const last=y.slice(-3),ma=last.reduce((p,q)=>p+q,0)/last.length;return{c,y,avg:ym,next:Math.max(0,.5*lr+.5*ma),trend:ym?b/ym:0}});
+  const n=months.length,last=months[n-1],prev=months[n-2];
+  const tot=months.reduce((s,m)=>({inc:s.inc+by[m].inc,exp:s.exp+by[m].exp,inv:s.inv+by[m].inv}),{inc:0,exp:0,inv:0});
+  return{months,by,subs,fc,last,prev,tot,n}}
+
+// ---------- Recommendations & score ----------
+function recommend(){const{by,last,fc,subs,tot,n}=A,L=by[last],recs=[];
+  const inc=tot.inc/n,exp=tot.exp/n,inv=tot.inv/n;
+  const sr=inc?(inc-exp)/inc:0;
+  if(inc&&sr<.2)recs.push({t:'Lift your savings rate to 20%',d:`You keep ${(sr*100).toFixed(0)}% of income on average. Reaching 20% means trimming about ${R((.2-sr)*inc)} a month from discretionary spending.`,s:(.2-sr)*inc});
+  const wants=CATS.filter(c=>WANT.has(c)).reduce((s,c)=>s+L.cat[c],0),needs=CATS.filter(c=>NEED.has(c)).reduce((s,c)=>s+L.cat[c],0);
+  if(L.inc&&wants>.3*L.inc)recs.push({t:'Wants are above the 30% guideline',d:`In ${mName(last)} wants (dining, shopping, entertainment) took ${(wants/L.inc*100).toFixed(0)}% of income. The 50/30/20 rule suggests at most 30%.`,s:wants-.3*L.inc});
+  for(const f of fc){if(f.c==='Investments'||f.c==='Rent')continue;if(f.y.filter(v=>v>0).length>=4&&f.trend>.08&&f.next>f.avg*1.1&&f.next-f.avg>500)recs.push({t:`${f.c} is rising about ${(f.trend*100).toFixed(0)}% a month`,d:`Forecast for next month is ${R(f.next)} against a ${R(f.avg)} average. Set a monthly cap at your average to hold the line.`,s:f.next-f.avg})}
+  const del=TX.filter(t=>t.date.startsWith(last)&&/swiggy|zomato|eatsure/i.test(t.desc)&&t.amt<0);
+  if(del.length>=8){const avg=del.reduce((s,t)=>s-t.amt,0)/del.length;recs.push({t:`${del.length} food-delivery orders in ${MN[+last.slice(5,7)-1]}`,d:`Average order ${R(avg)}. Cooking 6 of those meals at home (about ${R(120)} each) frees up money every month.`,s:6*(avg-120)})}
+  const stream=subs.filter(s=>s.cat==='Entertainment');
+  if(stream.length>=2){const c=stream[stream.length-1];recs.push({t:`${stream.length} entertainment subscriptions overlap`,d:`${stream.map(s=>esc(s.k.replace(/\b\w/g,x=>x.toUpperCase()))).join(', ')}. Pausing the one you use least (e.g. ${esc(c.k)}) saves ${R(c.amt*12)} a year.`,s:c.amt})}
+  const an=TX.filter(t=>t.flags.length&&t.date>=A.months[Math.max(0,n-3)]);
+  if(an.length)recs.push({t:`Review ${an.length} flagged transaction${an.length>1?'s':''}`,d:`The anomaly model found ${an.map(t=>esc(t.desc)+' ('+R(-t.amt)+')').slice(0,3).join('; ')}. Check for duplicate charges or one-off purchases.`,s:an.filter(t=>t.flags.includes('Possible duplicate')).reduce((s,t)=>s-t.amt,0)});
+  const ef=exp?(tot.inc-tot.exp)/exp:0;if(exp)recs.push({t:'Build a 6-month emergency fund',d:`Monthly essentials and lifestyle cost about ${R(exp)}. Six months of cover is ${R(exp*6)}; you have saved roughly ${R(tot.inc-tot.exp-tot.inv)} in cash over this period besides ${R(tot.inv)} invested (${ef.toFixed(1)} months of spending in total).`,s:0});
+  return recs.sort((a,b)=>b.s-a.s)}
+function score(){const{tot,n,fc,by,last}=A;const sr=tot.inc?(tot.inc-tot.exp)/tot.inc:0;
+  const p1=Math.min(1,Math.max(0,sr/.3))*40;
+  const L=by[last],w=CATS.filter(c=>WANT.has(c)).reduce((s,c)=>s+L.cat[c],0)/(L.inc||1),p2=w<=.3?25:Math.max(0,25-(w-.3)*100);
+  const fl=TX.filter(t=>t.flags.length&&t.date>=A.months[Math.max(0,n-3)]).length,p3=Math.max(0,15-fl*2);
+  const tr=fc.filter(f=>f.c!=='Investments').reduce((s,f)=>s+f.trend*f.avg,0)/((tot.exp/n)||1),p4=tr<=0?20:Math.max(0,20-tr*200);
+  return{v:Math.round(p1+p2+p3+p4),parts:[['Savings rate',p1,40],['Wants vs income',p2,25],['Clean transactions',p3,15],['Spending trend',p4,20]]}}
+
+// ---------- Rendering ----------
+function renderOverview(){const{by,last,prev,months,tot,n}=A,L=by[last],P=by[prev]||L;
+  const sr=L.inc?(L.inc-L.exp)/L.inc:0,psr=P.inc?(P.inc-P.exp)/P.inc:0,sc=score().v;
+  const vs=prev?` <span>vs ${mShort(prev)}</span>`:' <span>first month of data</span>';
+  const chg=(a,b,good)=>{if(!prev||!b)return prev?'':vs;const d=(a-b)/b*100;if(Math.abs(d)<.5)return`<span>No change</span>${vs}`;const cls=(d>0)===good?'dn':'up';return`<span class="${cls}">${d>0?'▲':'▼'} ${Math.abs(d).toFixed(0)}%</span>${vs}`};
+  $('#kpis').innerHTML=`<div class="kpi"><small>Income · ${esc(mName(last))}</small><strong>${R(L.inc)}</strong>${chg(L.inc,P.inc,true)}</div>
+  <div class="kpi"><small>Spending (excl. investments)</small><strong>${R(L.exp)}</strong>${chg(L.exp,P.exp,false)}</div>
+  <div class="kpi"><small>Savings rate</small><strong>${L.inc?(sr*100).toFixed(0)+'%':'—'}</strong>${prev&&L.inc&&P.inc?`<span class="${sr>=psr?'dn':'up'}">${sr>=psr?'▲':'▼'} ${Math.abs((sr-psr)*100).toFixed(0)} pts</span>${vs}`:L.inc?vs:'<span>no income this month</span>'}</div>
+  <div class="kpi"><small>AI health score</small><strong>${sc}/100</strong><span>${sc>=75?'Strong':sc>=55?'Fair, room to improve':'Needs attention'}</span></div>`;
+  const rise=n>=3?A.fc.filter(f=>f.c!=='Investments'&&f.trend>.03&&f.avg>0).sort((a,b)=>b.trend*b.avg-a.trend*a.avg)[0]:null;
+  const lead=L.inc?`You kept ${(sr*100).toFixed(0)}% of your income in ${mName(last)}`:`No income recorded in ${mName(last)}; spending was ${R(L.exp)}`;
+  $('#headline').textContent=lead+(rise?`; ${rise.c.toLowerCase()} is the fastest-rising cost.`:n>=3?'; no spending category is rising.':'.');
+  $('#dek').textContent=`${TX.length} transactions over ${n} months, categorised by a Naive Bayes model. ${TX.filter(t=>t.flags.length).length} flagged as unusual. Forecast spend next month: ${R(A.fc.filter(f=>f.c!=='Investments').reduce((s,f)=>s+f.next,0))}.`;
+  $('#catTitle').textContent=`Where the money went in ${mName(last)}`;
+  const avg=c=>months.reduce((s,m)=>s+by[m].cat[c],0)/n,mx=Math.max(...CATS.map(c=>Math.max(L.cat[c],avg(c))))||1;
+  $('#cats').innerHTML=CATS.map(c=>({c,v:L.cat[c],a:avg(c)})).sort((a,b)=>b.v-a.v).map(r=>`<div class="row"><span>${esc(r.c)}</span><div class="bar" title="Average ${R(r.a)}"><b style="width:${r.v/mx*100}%;${r.c==='Investments'?'background:var(--good)':''}"></b><i style="left:${r.a/mx*100}%"></i></div><span class="num">${R(r.v)}</span></div>`).join('');
+  drawChart()}
+const svg=$('#chart');
+function drawChart(){if(!A)return;const W=svg.clientWidth,H=svg.clientHeight;if(!W)return;const{months,by}=A;
+  const pl=W<520?8:54,pb=28,pt=18,mx=Math.max(...months.map(m=>Math.max(by[m].inc,by[m].exp+by[m].inv)))*1.08;
+  const y=v=>pt+(H-pt-pb)*(1-v/mx),gw=(W-pl-8)/months.length,bw=Math.min(34,gw*.32);let s='';
+  const step=mx>150000?50000:mx>60000?20000:10000;
+  for(let v=0;v<=mx;v+=step){s+=`<line x1="${pl}" x2="${W}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/>`;if(W>=520)s+=`<text x="${pl-8}" y="${y(v)+4}" text-anchor="end" font-size="12" fill="var(--mute)">${v/1000}k</text>`}
+  months.forEach((m,i)=>{const x=pl+gw*i+gw/2,b=by[m];
+    s+=`<rect x="${x-bw-2}" y="${y(b.inc)}" width="${bw}" height="${y(0)-y(b.inc)}" fill="var(--ink)"><title>Income ${R(b.inc)}</title></rect>`;
+    s+=`<rect x="${x+2}" y="${y(b.exp)}" width="${bw}" height="${y(0)-y(b.exp)}" fill="var(--brick)"><title>Spending ${R(b.exp)}</title></rect>`;
+    s+=`<rect x="${x+2}" y="${y(b.exp+b.inv)}" width="${bw}" height="${y(b.exp)-y(b.exp+b.inv)}" fill="var(--good)"><title>Invested ${R(b.inv)}</title></rect>`;
+    s+=`<text x="${x}" y="${H-8}" text-anchor="middle" font-size="13" fill="var(--mute)">${mShort(m)}</text>`});
+  svg.innerHTML=s}
+const chartRO=new ResizeObserver(drawChart);chartRO.observe(svg);
+
+const confBar=t=>t.src==='rule'?'<span class="tag">Rule: credit</span>':t.src==='you'?'<span class="tag you">Set by you</span>':`<span class="conf${t.p<.6?' low':''}"><b style="width:${t.p*100}%"></b></span>${(t.p*100).toFixed(0)}%`;
+let LIMIT=50;
+function renderTx(){const q=$('#q').value.toLowerCase(),m=$('#fm').value,c=$('#fc').value,f=$('#ff').value;
+  const rows=TX.filter(t=>(!q||t.desc.toLowerCase().includes(q))&&(!m||t.date.startsWith(m))&&(!c||t.cat===c)&&(!f||(f==='flag'?t.flags.length:f==='low'?(t.src==='ai'&&t.p<.6):t.src==='you'))).slice().reverse();
+  $('#txCount').textContent=`${rows.length} of ${TX.length} transactions${rows.length>LIMIT?` (showing latest ${LIMIT})`:''}. Change a category to teach the model.`;
+  $('#txTable tbody').innerHTML=rows.slice(0,LIMIT).map(t=>`<tr><td style="white-space:nowrap">${esc(t.date)}</td><td>${esc(t.desc)}</td><td class="num" style="${t.amt>0?'color:var(--good)':''}">${t.amt>0?'+':''}${R(t.amt)}</td><td>${t.amt>0?'Income':`<select data-id="${t.id}" aria-label="Category">${CATS.map(k=>`<option${k===t.cat?' selected':''}>${esc(k)}</option>`).join('')}</select>`}</td><td style="white-space:nowrap">${confBar(t)}</td><td>${t.flags.map(x=>`<span class="tag flag">${esc(x)}</span>`).join(' ')}</td></tr>`).join('')||'<tr><td colspan="6">No transactions match.</td></tr>';$('#more').hidden=rows.length<=LIMIT}
+function renderFilters(){const fm=$('#fm'),cur=fm.value;fm.innerHTML='<option value="">All months</option>'+A.months.map(m=>`<option value="${esc(m)}">${esc(mName(m))}</option>`).join('');fm.value=cur;
+  const fc=$('#fc'),cc=fc.value;fc.innerHTML='<option value="">All categories</option>'+['Income',...CATS].map(c=>`<option>${esc(c)}</option>`).join('');fc.value=cc}
+function renderInsights(){const recs=recommend();
+  $('#recs').innerHTML=recs.map(r=>`<li><strong>${esc(r.t)}</strong><p>${r.d}</p><div class="save">${r.s>0?R(r.s):'—'}<small>${r.s>0?'per month':'long-term'}</small></div></li>`).join('');
+  const sc=score();$('#score').textContent=sc.v;$('#scoreParts').innerHTML=sc.parts.map(([k,v,mx])=>`<div class="row" style="grid-template-columns:9em minmax(0,1fr) 4em"><span>${k}</span><div class="bar"><b style="width:${v/mx*100}%"></b></div><span class="num">${Math.round(v)}/${mx}</span></div>`).join('');
+  $('#subs').innerHTML=A.subs.length?`<table class="stack"><thead><tr><th>Merchant</th><th>Category</th><th class="num">Monthly</th></tr></thead><tbody>${A.subs.map(s=>`<tr><td>${esc(s.k.replace(/\b\w/g,x=>x.toUpperCase()))}</td><td>${esc(s.cat)}</td><td class="num">${R(s.amt)}</td></tr>`).join('')}<tr><td><b>Total committed</b></td><td></td><td class="num"><b>${R(A.subs.reduce((a,s)=>a+s.amt,0))}</b></td></tr></tbody></table>`:'<p class="muted">No recurring payments found yet.</p>';
+  const nx=A.last.slice(0,4)+'-'+String(+A.last.slice(5,7)%12+1).padStart(2,'0');const nxName=+A.last.slice(5,7)===12?MN[0]+' '+(+A.last.slice(0,4)+1):mName(nx);
+  $('#fcTitle').textContent=`Forecast for ${nxName}`;
+  const fcs=A.fc.filter(f=>f.avg>0).sort((a,b)=>b.next-a.next),tn=fcs.filter(f=>f.c!=='Investments').reduce((s,f)=>s+f.next,0);
+  $('#fcTable').innerHTML=`<thead><tr><th>Category</th>${A.months.map(m=>`<th class="num">${mShort(m)}</th>`).join('')}<th class="num">Forecast</th><th class="num">Trend / month</th></tr></thead><tbody>${fcs.map(f=>`<tr><td>${esc(f.c)}</td>${f.y.map(v=>`<td class="num">${R(v)}</td>`).join('')}<td class="num"><b>${R(f.next)}</b></td><td class="num ${f.trend>.03?'up':f.trend<-.03?'dn':''}">${f.trend>0?'+':''}${(f.trend*100).toFixed(1)}%</td></tr>`).join('')}<tr><td><b>Total spending (excl. investments)</b></td>${A.months.map(m=>`<td class="num">${R(A.by[m].exp)}</td>`).join('')}<td class="num"><b>${R(tn)}</b></td><td></td></tr></tbody>`;
+  const an=TX.filter(t=>t.flags.length);
+  $('#anTable').innerHTML=an.length?`<thead><tr><th>Date</th><th>Description</th><th>Category</th><th class="num">Amount</th><th>Why flagged</th></tr></thead><tbody>${an.map(t=>`<tr><td>${esc(t.date)}</td><td>${esc(t.desc)}</td><td>${esc(t.cat)}</td><td class="num">${R(-t.amt)}</td><td>${t.flags.map(x=>`<span class="tag flag">${esc(x)}</span>`).join(' ')}${t.z?` <span class="muted">z = ${t.z.toFixed(1)}</span>`:''}</td></tr>`).join('')}</tbody>`:'<tbody><tr><td>No unusual transactions.</td></tr></tbody>'}
+function renderModel(){
+  const lab=TX.filter(t=>t.truth&&t.amt<0),acc=lab.length?lab.filter(t=>t.cat===t.truth).length/lab.length:null;
+  const hc=lab.filter(t=>t.src==='ai'&&t.p>=.6),ai=TX.filter(t=>t.src==='ai'),avgc=ai.reduce((s,t)=>s+t.p,0)/(ai.length||1);
+  $('#mk').innerHTML=`<div class="kpi"><small>Accuracy when confident (≥60%)</small><strong>${hc.length?(hc.filter(t=>t.cat===t.truth).length/hc.length*100).toFixed(0)+'%':'—'}</strong><span>${hc.length} lines · trained on ${BASE.length} examples</span></div>
+  <div class="kpi"><small>Accuracy on sample statement</small><strong>${acc===null?'—':(acc*100).toFixed(0)+'%'}</strong><span>${acc===null?'no ground truth for your data':lab.length+' unseen spending lines'}</span></div>
+  <div class="kpi"><small>Average confidence</small><strong>${(avgc*100).toFixed(0)}%</strong><span>${ai.filter(t=>t.p<.6).length} lines need review</span></div>
+  <div class="kpi"><small>Learned from you</small><strong>${LABELS.length}</strong><span>corrections · vocabulary ${MODEL.vocab.size} features</span></div>`;
+  const allW=new Set();for(const c of CATS)for(const k of MODEL.cnt[c].keys())if(k[0]!=='#')allW.add(k);
+  const V=MODEL.vocab.size,lp=(c,w)=>Math.log(((MODEL.cnt[c].get(w)||0)+.5)/(MODEL.tot[c]+.5*V));
+  $('#topw').innerHTML=CATS.map(c=>{const top=[...allW].filter(w=>MODEL.cnt[c].get(w)).map(w=>[w,lp(c,w)-Math.max(...CATS.filter(o=>o!==c).map(o=>lp(o,w)))]).sort((a,b)=>b[1]-a[1]).slice(0,6).map(x=>x[0]);return`<div class="row" style="grid-template-columns:9.5em minmax(0,1fr)"><span>${esc(c)}</span><span class="muted">${top.map(esc).join(', ')}</span></div>`}).join('')}
+
+// ---------- Natural-language assistant ----------
+const SYN={'Food & Dining':['food','dining','eat','eating','restaurant','restaurants','swiggy','zomato','delivery','takeout'],'Groceries':['grocery','groceries','bigbasket','blinkit','zepto','dmart'],'Transport':['transport','travel','uber','ola','cab','cabs','fuel','petrol','commute'],'Shopping':['shopping','shop','amazon','flipkart','clothes','myntra'],'Bills & Utilities':['bill','bills','utility','utilities','electricity','internet','phone','broadband'],'Rent':['rent','housing'],'Entertainment':['entertainment','movie','movies','netflix','spotify','streaming','fun'],'Health & Fitness':['health','medical','medicine','pharmacy','gym','fitness'],'Education':['education','course','courses','learning','udemy','coursera'],'Investments':['invest','invested','investment','investments','sip','mutual']};
+function ask(qs){const q=' '+qs.toLowerCase().replace(/[^a-z0-9 ]/g,' ')+' ';const has=w=>q.includes(' '+w+' ')||q.includes(' '+w);
+  let cat=null;for(const c in SYN)if(SYN[c].some(w=>q.includes(' '+w+' ')))cat=c;
+  let mon=null;MN.forEach((n,i)=>{const lc=n.toLowerCase();if(new RegExp(' '+(lc==='may'?'may':lc.slice(0,3)+'[a-z]*')+' ').test(q)&&(lc!=='may'||!/ may (i|we|you) /.test(q)))mon=A.months.find(m=>+m.slice(5,7)===i+1)||'none'});
+  if(/last month|this month|latest/.test(q))mon=A.last;
+  if(mon==='none')return`I only have data for ${mName(A.months[0])} to ${mName(A.last)}.`;
+  const ms=mon?[mon]:A.months,when=mon?`in ${mName(mon)}`:`over ${ms.length} months (${mShort(ms[0])}–${mShort(ms[ms.length-1])})`;
+  const sum=f=>ms.reduce((s,m)=>s+f(A.by[m]),0);
+  if(/forecast|next month|predict|expect/.test(q)){if(cat){const f=A.fc.find(x=>x.c===cat);return`Forecast for <b>${esc(cat)}</b> next month: <b>${R(f.next)}</b> (monthly average ${R(f.avg)}, trend ${f.trend>0?'+':''}${(f.trend*100).toFixed(1)}% a month).`}return`Forecast total spending next month (excluding investments): <b>${R(A.fc.filter(f=>f.c!=='Investments').reduce((s,f)=>s+f.next,0))}</b>.`}
+  if(/subscri|recurring/.test(q))return A.subs.length?`I found ${A.subs.length} recurring payments totalling <b>${R(A.subs.reduce((s,x)=>s+x.amt,0))}</b> a month: ${A.subs.map(s=>esc(s.k)+' '+R(s.amt)).join(', ')}.`:'No recurring payments detected.';
+  if(/unusual|anomal|suspicious|fraud|duplicate|weird|odd/.test(q)){const an=TX.filter(t=>t.flags.length&&(!mon||t.date.startsWith(mon)));return an.length?`${an.length} flagged ${when}: `+an.map(t=>`${esc(t.desc)} on ${esc(t.date)} (${R(-t.amt)}, ${esc(t.flags.join(', ').toLowerCase())})`).join('; ')+'.':`Nothing unusual ${when}.`}
+  if(/sav(e|ed|ing|ings)/.test(q)){const inc=sum(b=>b.inc),exp=sum(b=>b.exp),inv=sum(b=>b.inv);return`You saved <b>${R(inc-exp)}</b> ${when} — ${((inc-exp)/inc*100).toFixed(0)}% of income — of which ${R(inv)} went into investments.`}
+  if(/income|earn|salary|made/.test(q))return`Your income ${when} was <b>${R(sum(b=>b.inc))}</b>.`;
+  if(/biggest|largest|highest|most|top/.test(q)){if(cat){const t=TX.filter(t=>t.cat===cat&&(!mon||ms.includes(t.date.slice(0,7)))).sort((a,b)=>a.amt-b.amt)[0];return t?`Largest ${esc(cat.toLowerCase())} transaction ${when}: <b>${esc(t.desc)}</b>, ${R(-t.amt)} on ${esc(t.date)}.`:'No transactions found.'}
+    const tops=CATS.filter(c=>c!=='Investments').map(c=>[c,sum(b=>b.cat[c])]).sort((a,b)=>b[1]-a[1]).slice(0,3);return`Your biggest spending categories ${when}: ${tops.map(([c,v],i)=>`${i+1}. <b>${esc(c)}</b> ${R(v)}`).join(', ')}.`}
+  if(cat){const v=sum(b=>b.cat[cat]),n=TX.filter(t=>t.cat===cat&&ms.includes(t.date.slice(0,7))).length;return`You spent <b>${R(v)}</b> on ${esc(cat.toLowerCase())} ${when}, across ${n} transactions${mon?'':` — about ${R(v/ms.length)} a month`}.`}
+  if(/spen|spend|expens|cost|total/.test(q))return`Total spending ${when} (excluding investments): <b>${R(sum(b=>b.exp))}</b>.`;
+  return'I can answer questions about spending by category or month, income, savings, forecasts, subscriptions and unusual transactions. Try one of the suggestions above.'}
+const CHIPS=['How much did I spend on food in October?','What will I spend next month?','Which subscriptions do I pay for?','Any unusual transactions?','How much did I save last month?','What are my biggest expenses?','Forecast for transport'];
+$('#chips').innerHTML=CHIPS.map(c=>`<button type="button">${esc(c)}</button>`).join('');
+$('#chips').addEventListener('click',e=>{if(e.target.tagName==='BUTTON'){$('#askIn').value=e.target.textContent;$('#answer').innerHTML=ask(e.target.textContent)}});
+$('#askForm').addEventListener('submit',e=>{e.preventDefault();const v=$('#askIn').value.trim();if(v)$('#answer').innerHTML=ask(v)});
+
+// ---------- Wiring ----------
+function refresh(){classify();A=analyze();renderFilters();renderOverview();renderTx();renderInsights();renderModel();save()}
+$('#txTable').addEventListener('change',e=>{const s=e.target.closest('select[data-id]');if(!s)return;const t=TX.find(x=>x.id===+s.dataset.id);t.cat=s.value;t.src='you';t.p=1;LABELS.push([t.desc,s.value]);refresh()});
+['#q','#fm','#fc','#ff'].forEach(id=>$(id).addEventListener('input',()=>{LIMIT=50;renderTx()}));
+$('#more').addEventListener('click',()=>{LIMIT+=50;renderTx()});
+const setDate=()=>{$('#fDate').value=TX.length?TX[TX.length-1].date:new Date().toISOString().slice(0,10)};
+$('#fDesc').addEventListener('input',()=>{const v=$('#fDesc').value.trim();if(!v){$('#livePred').textContent='';return}if(+$('#fAmt').value>0){$('#livePred').innerHTML='Positive amount → <b>Income</b>';return}const r=predict(MODEL,v);$('#livePred').innerHTML=r.known?`Predicted: <b>${esc(r.cat)}</b> · ${(r.p*100).toFixed(0)}% confident${r.p<.6?' — low confidence, please check after adding':''}`:'No familiar words yet — keep typing a merchant name.'});
+$('#addForm').addEventListener('submit',e=>{e.preventDefault();const d=$('#fDesc').value.trim(),a=+$('#fAmt').value,dt=$('#fDate').value;if(!d||!a||!dt)return;TX.push({id:Math.max(0,...TX.map(t=>t.id))+1,date:dt,desc:d,amt:a,src:'ai'});TX.sort((x,y)=>x.date<y.date?-1:x.date>y.date?1:0);$('#fDesc').value='';$('#livePred').textContent='Added.';refresh()});
+$('#csv').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;const txt=await f.text();const out=[];let bad=0;
+  for(const line of txt.split(/\r?\n/)){if(!line.trim())continue;const cells=line.match(/("([^"]|"")*"|[^,]*)(,|$)/g).map(c=>c.replace(/,$/,'').replace(/^"|"$/g,'').replace(/""/g,'"').trim());if(cells.length<3)continue;const[d,desc,amt]=cells;const a=parseFloat(String(amt).replace(/[₹,\s]/g,''));if(!/^\d{4}-\d{2}-\d{2}$/.test(d)||isNaN(a)){bad++;continue}out.push({date:d,desc,amt:a,src:'ai'})}
+  if(!out.length){$('#csvMsg').textContent='No valid rows found. Check the column order: date,description,amount.';return}
+  out.sort((x,y)=>x.date<y.date?-1:1);out.forEach((t,i)=>t.id=i+1);TX=out;LABELS=[];refresh();setDate();$('#csvMsg').textContent=`Loaded ${out.length} transactions${bad?` (skipped ${bad} rows, including any header)`:''}.`});
+$('#reset').addEventListener('click',()=>{TX=sample();LABELS=[];refresh();setDate();$('#csvMsg').textContent='Sample data restored.'});
+$('#copyCsv').addEventListener('click',async()=>{const csv='date,description,amount,category\n'+TX.map(t=>[t.date,'"'+t.desc.replace(/"/g,'""')+'"',t.amt,t.cat].join(',')).join('\n');try{await navigator.clipboard.writeText(csv);$('#csvMsg').textContent='Copied '+TX.length+' rows to the clipboard.'}catch(err){$('#csvMsg').textContent='Copy was blocked by the browser.'}});
+const tabs=[...document.querySelectorAll('nav button')];
+function show(){const h=location.hash.slice(1),cur=tabs.some(b=>b.dataset.t===h)?h:'overview';tabs.forEach(b=>{const on=b.dataset.t===cur;b.setAttribute('aria-selected',on);document.getElementById(b.dataset.t).hidden=!on});if(cur==='overview')requestAnimationFrame(drawChart)}
+tabs.forEach(b=>b.addEventListener('click',()=>{location.hash=b.dataset.t;show()}));
+window.addEventListener('hashchange',show);
+load();refresh();setDate();show();
+}
+</script>
+</body>
+</html>
